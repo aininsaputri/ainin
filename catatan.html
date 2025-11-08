@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Catatan Online Pribadi</title>
+    <style>
+      :root {
+        --utama: #007bff;
+        --bahaya: #e74c3c;
+        --latar: #f5f6fa;
+        --teks: #2c3e50;
+        --putih: #fff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font-family: "Segoe UI", Arial, sans-serif;
+        background: var(--latar);
+        color: var(--teks);
+        max-width: 900px;
+        margin: 40px auto;
+        padding: 20px;
+      }
+      h1 {
+        text-align: center;
+        margin-bottom: 20px;
+      }
+      #logout {
+        float: right;
+        background: var(--bahaya);
+        color: white;
+        border: none;
+        padding: 8px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      input,
+      textarea {
+        width: 100%;
+        margin: 8px 0;
+        padding: 10px;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        font-size: 16px;
+      }
+      textarea {
+        height: 150px;
+        resize: vertical;
+      }
+      button {
+        padding: 10px 18px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 15px;
+        color: white;
+        background-color: var(--utama);
+        margin-right: 6px;
+        transition: 0.3s;
+      }
+      button:hover {
+        background-color: #0056b3;
+      }
+      .btn-danger {
+        background-color: var(--bahaya);
+      }
+      .btn-danger:hover {
+        background-color: #c0392b;
+      }
+      #search {
+        margin-top: 15px;
+        padding: 10px;
+        width: 100%;
+        border: 1px solid #aaa;
+        border-radius: 8px;
+        font-size: 16px;
+      }
+      .notes-container {
+        margin-top: 25px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+      }
+      .note {
+        background: var(--putih);
+        border-radius: 10px;
+        padding: 15px;
+        box-shadow: 0 3px 6px rgba(0, 0, 0, 0.1);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: transform 0.2s, box-shadow 0.2s;
+      }
+      .note:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 10px rgba(0, 0, 0, 0.15);
+      }
+      .note h3 {
+        margin: 0;
+        font-size: 18px;
+      }
+      .note p {
+        margin: 8px 0 12px;
+        white-space: pre-line;
+        flex-grow: 1;
+      }
+      .note button {
+        align-self: flex-end;
+        font-size: 13px;
+        padding: 6px 10px;
+      }
+
+      /* Responsif */
+      @media (max-width: 700px) {
+        body {
+          margin: 10px;
+          padding: 15px;
+        }
+        h1 {
+          font-size: 22px;
+        }
+        .notes-container {
+          grid-template-columns: 1fr;
+        }
+        input,
+        textarea,
+        #search {
+          font-size: 15px;
+        }
+        button {
+          font-size: 14px;
+          padding: 8px 14px;
+        }
+        .note {
+          padding: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>📝 Catatan Online Pribadi</h1>
+    <button id="logout" onclick="logout()">Logout</button>
+
+    <input type="text" id="judul" placeholder="Judul catatan..." />
+    <textarea id="isi" placeholder="Tulis catatanmu di sini..."></textarea>
+    <div>
+      <button onclick="simpanCatatan()">💾 Simpan</button>
+      <button class="btn-danger" onclick="hapusSemua()">🗑️ Hapus Semua</button>
+    </div>
+
+    <input
+      type="text"
+      id="search"
+      placeholder="🔍 Cari catatan..."
+      oninput="cariCatatan()"
+    />
+    <div class="notes-container" id="daftar-catatan"></div>
+
+    <script>
+      let semuaCatatan = [];
+      const sessionUser = localStorage.getItem("sessionUser");
+
+      // Cek login
+      if (!sessionUser) {
+        window.location.href = "login.html";
+      }
+
+      // Logout
+      function logout() {
+        if (confirm("Apakah Anda yakin ingin logout?")) {
+          localStorage.removeItem("sessionUser");
+          window.location.href = "login.html";
+        }
+      }
+
+      // Muat catatan milik user ini
+      function muatCatatan() {
+        const data = JSON.parse(localStorage.getItem("catatanSaya") || "{}");
+        semuaCatatan = data[sessionUser] || [];
+        tampilkanCatatan(semuaCatatan);
+      }
+
+      // Tampilkan catatan
+      function tampilkanCatatan(notes) {
+        const container = document.getElementById("daftar-catatan");
+        container.innerHTML = "";
+        if (notes.length === 0) {
+          container.innerHTML = "<p><i>Tidak ada catatan ditemukan.</i></p>";
+          return;
+        }
+        notes.forEach((note, index) => {
+          const div = document.createElement("div");
+          div.className = "note";
+          div.innerHTML = `<h3>${note.judul || "(Tanpa Judul)"}</h3>
+                   <p>${note.isi}</p>
+                   <button onclick="hapusCatatan(${index})">Hapus</button>`;
+          container.appendChild(div);
+        });
+      }
+
+      // Simpan catatan
+      function simpanCatatan() {
+        const judul = document.getElementById("judul").value.trim();
+        const isi = document.getElementById("isi").value.trim();
+        if (!isi) {
+          alert("Isi catatan tidak boleh kosong!");
+          return;
+        }
+
+        semuaCatatan.push({ judul, isi });
+        let data = JSON.parse(localStorage.getItem("catatanSaya") || "{}");
+        data[sessionUser] = semuaCatatan;
+        localStorage.setItem("catatanSaya", JSON.stringify(data));
+
+        document.getElementById("judul").value = "";
+        document.getElementById("isi").value = "";
+        tampilkanCatatan(semuaCatatan);
+      }
+
+      // Hapus catatan
+      function hapusCatatan(index) {
+        semuaCatatan.splice(index, 1);
+        let data = JSON.parse(localStorage.getItem("catatanSaya") || "{}");
+        data[sessionUser] = semuaCatatan;
+        localStorage.setItem("catatanSaya", JSON.stringify(data));
+        tampilkanCatatan(semuaCatatan);
+      }
+
+      // Hapus semua catatan
+      function hapusSemua() {
+        if (confirm("Yakin ingin menghapus semua catatan?")) {
+          semuaCatatan = [];
+          let data = JSON.parse(localStorage.getItem("catatanSaya") || "{}");
+          data[sessionUser] = semuaCatatan;
+          localStorage.setItem("catatanSaya", JSON.stringify(data));
+          tampilkanCatatan(semuaCatatan);
+        }
+      }
+
+      // Cari catatan
+      function cariCatatan() {
+        const query = document.getElementById("search").value.toLowerCase();
+        const hasil = semuaCatatan.filter(
+          (note) =>
+            note.judul.toLowerCase().includes(query) ||
+            note.isi.toLowerCase().includes(query)
+        );
+        tampilkanCatatan(hasil);
+      }
+
+      muatCatatan();
+    </script>
+  </body>
+</html>
